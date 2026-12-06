@@ -119,6 +119,12 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:24px;line-he
 .pop h4{margin:0 0 2px;font-size:15px}
 .pop .btns{display:flex;gap:6px;margin-top:8px}
 .pop .btns a,.pop .btns button{flex:1;font-size:12px;padding:7px 6px}
+.osmList{display:grid;gap:6px;margin-top:8px}
+.osmItem{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:9px 11px;font:inherit;cursor:pointer}
+.osmItem b{display:block;font-size:14px}
+.osmItem span{font-size:11.5px;color:var(--sub)}
+.osmItem:hover{border-color:var(--mint)}
+.picked{font-size:12.5px;color:var(--mint-d);font-weight:700;margin-top:6px}
 .gmap{font-size:12.5px;font-weight:700;color:var(--mint-d);text-decoration:none;display:inline-block;margin-top:4px}
 .areaRow .chip{white-space:nowrap}
 </style>
@@ -162,6 +168,8 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:24px;line-he
         <input id="fArea" maxlength="30" placeholder="エリア（例：新宿）" autocomplete="off">
       </div>
       <datalist id="placeList"></datalist>
+      <button class="chip" id="osmBtn" style="margin-top:8px">🔍 正式名称をさがす（名前を少し入れてから）</button>
+      <div id="osmRes"></div>
       <div class="suggest" id="recent"></div>
       <button class="chip" id="locBtn" style="margin-top:8px">📍 今ここにいる（近い順検索に使います）</button>
 
@@ -344,7 +352,7 @@ function renderRecent(){
   $("#recent").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>fillPlace(places.find(x=>x.id===b.dataset.p)));
 }
 function fillPlace(p){ $("#fName").value=p.name; $("#fArea").value=p.area; sel={kind:"",knownId:""}; renderKnown(); renderKinds(); }
-$("#fName").oninput=()=>{ sel.knownId=""; const p=findPlace(); if(p&&!$("#fArea").value) $("#fArea").value=p.area; renderKnown(); renderKinds(); };
+$("#fName").oninput=()=>{ picked=null; $("#osmRes").innerHTML=""; sel.knownId=""; const p=findPlace(); if(p&&!$("#fArea").value) $("#fArea").value=p.area; renderKnown(); renderKinds(); };
 $("#fArea").oninput=()=>{ sel.knownId=""; renderKnown(); };
 
 function getPos(){
@@ -363,6 +371,34 @@ $("#locBtn").onclick=async()=>{
 
 document.querySelectorAll(".v").forEach(b=>b.onclick=()=>submit(+b.dataset.v));
 
+/* 正式名称さがし（OpenStreetMap の Nominatim。ボタンを押したときだけ1回検索） */
+let picked=null;
+function areaOf(a){ return (a.quarter||a.suburb||a.neighbourhood||a.city_district||a.town||a.city||a.village||"").replace(/[一二三四五六七八九十0-9０-９]+丁目$/,"").trim(); }
+$("#osmBtn").onclick=async()=>{
+  const q=($("#fName").value+" "+$("#fArea").value).trim();
+  if(!$("#fName").value.trim()){ toast("先にお店の名前を少し入れてね（例：ルミネ 有楽町）"); $("#fName").focus(); return; }
+  const btn=$("#osmBtn"); btn.disabled=true; btn.textContent="🔍 さがしています…";
+  const box=$("#osmRes");
+  try{
+    const u=new URL("https://nominatim.openstreetmap.org/search");
+    u.search=new URLSearchParams({q,format:"jsonv2",addressdetails:"1",namedetails:"1",limit:"8","accept-language":"ja",countrycodes:"jp"}).toString();
+    const res=await fetch(u); if(!res.ok) throw new Error(res.status);
+    const list=(await res.json()).filter(x=>x.name||x.namedetails?.name);
+    if(!list.length){ box.innerHTML=`<div class="hint">見つかりませんでした。名前を短くするか（例：「エソラ 池袋」）、そのまま手入力で報告できます。</div>`; return; }
+    box.innerHTML=`<div class="osmList">${list.map((x,i)=>{ const nm=x.namedetails?.["name:ja"]||x.namedetails?.name||x.name; const ar=areaOf(x.address||{});
+      return `<button class="osmItem" data-i="${i}"><b>${esc(nm)}</b><span>${esc(x.display_name.split(",").slice(1,4).join("、"))}</span></button>`; }).join("")}</div>
+      <div class="hint">候補をタップすると名前・エリア・場所が入ります。地図データ © OpenStreetMap contributors</div>`;
+    box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{
+      const x=list[+b.dataset.i]; const nm=x.namedetails?.["name:ja"]||x.namedetails?.name||x.name;
+      $("#fName").value=nm; const ar=areaOf(x.address||{}); if(ar) $("#fArea").value=ar;
+      picked={lat:+x.lat,lng:+x.lon};
+      box.innerHTML=`<div class="picked">✅ 「${esc(nm)}」を選びました（場所も記録されます）</div>`;
+      sel.knownId=""; renderKnown(); renderKinds();
+    });
+  }catch(e){ console.error(e); box.innerHTML=`<div class="hint">いまは検索できませんでした。少し待ってからもう一度どうぞ（手入力でも報告できます）。</div>`; }
+  finally{ setTimeout(()=>{ btn.disabled=false; btn.textContent="🔍 正式名称をさがす（名前を少し入れてから）"; },1500); }
+};
+
 async function submit(v){
   const name=$("#fName").value.trim(), area=$("#fArea").value.trim();
   if(!name){ toast("① のお店・施設名を入れてね"); $("#fName").focus(); return; }
@@ -375,7 +411,7 @@ async function submit(v){
     const placeId=byName?byName.id:"p"+hash(norm(name)+"|"+norm(area));
     const exist=byName||places.find(p=>p.id===placeId);
     await api.addPlace({id:placeId,name:exist?.name||name,area:exist?.area||area});
-    if(here && !(exist&&exist.lat!=null)) await api.setLoc(placeId,here.lat,here.lng).catch(()=>{});
+    const loc=picked||here; if(loc && !(exist&&exist.lat!=null)) await api.setLoc(placeId,loc.lat,loc.lng).catch(()=>{});
     if(!toilet){
       const floor=$("#fFloor").value.trim(); const label=(floor?floor+" ":"")+sel.kind;
       const tid=placeId+"-"+hash(norm(label));
@@ -413,7 +449,7 @@ $("#cmtBtn").onclick=async()=>{
   try{ await api.addComment(last.id,text); $("#extra").hidden=true; toast("ひとことも追加しました！ありがとう💬"); refresh(); }
   catch(e){ console.error(e); $("#cmtBtn").disabled=false; toast("追加できませんでした。もう一度どうぞ"); }
 };
-function resetForm(){ here=null; $("#locBtn").classList.remove("on"); $("#locBtn").textContent="📍 今ここにいる（近い順検索に使います）"; $("#thanks").hidden=true; $("#postForm").hidden=false; $("#fFloor").value=""; sel={kind:"",knownId:""}; feats.clear(); renderFeats(); renderKinds(); renderKnown(); }
+function resetForm(){ here=null; picked=null; $("#osmRes").innerHTML=""; $("#locBtn").classList.remove("on"); $("#locBtn").textContent="📍 今ここにいる（近い順検索に使います）"; $("#thanks").hidden=true; $("#postForm").hidden=false; $("#fFloor").value=""; sel={kind:"",knownId:""}; feats.clear(); renderFeats(); renderKinds(); renderKnown(); }
 $("#againBtn").onclick=resetForm;
 $("#seeBtn").onclick=()=>{ resetForm(); show("find"); };
 $("#shareThis").onclick=()=>openShare(last.placeId);
