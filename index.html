@@ -217,7 +217,7 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:24px;line-he
 ========================================================= */
 const KINDS=["女性用","男性用","男女共用","多目的"];
 const SLOTS=["朝","昼","夕方","夜"];
-const FEATS=[["picky","🧤 潔癖さんでもOK"],["baby","👶 おむつ替え台"],["chair","🪑 ベビーチェア"],["stroller","🛒 ベビーカーで入れる"],["kidseat","🧒 子ども用便座"],["kidsafe","🔆 子どもも安心（明るい・人目あり）"],["washlet","🚿 温水洗浄便座"],["cleaner","🧴 便座クリーナー"]];
+const FEATS=[["picky","🧤 潔癖さんでもOK"],["baby","👶 おむつ替え台"],["chair","🪑 ベビーチェア"],["stroller","🛒 ベビーカーで入れる"],["kidseat","🧒 子ども用便座"],["kidsafe","🔆 子どもも安心（明るい・人目あり）"],["washlet","🚿 温水洗浄便座"],["cleaner","🧴 便座クリーナー"],["wheelchair","♿ 車いす・身体障がいのある方も使える"],["ostomate","✚ オストメイト対応"],["lgbtq","🏳️‍🌈 LGBTQフレンドリー（オールジェンダー対応など）"]];
 const CFG=window.KIRETOKO_CONFIG||{};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -271,7 +271,7 @@ const api = live ? {
 ========================================================= */
 let places=[], toilets=[], visits=[], loaded=false;
 let feats=new Set(), sel={kind:"",knownId:""}, last=null, here=null, myPos=null;
-let filter={always:false,picky:false,night:false,babyok:false,kids:false,gender:false,shared:false,near:false};
+let filter={always:false,picky:false,night:false,babyok:false,kids:false,wheel:false,ostomate:false,lgbtq:false,gender:false,shared:false,near:false};
 let areaSel="", focusId="";
 const open=new Set();
 
@@ -365,7 +365,7 @@ async function submit(v){
       toilet={id:tid,label};
     }
     const d=new Date();
-    const id=await api.addVisit({toilet_id:toilet.id,place_id:placeId,v,feats:[...feats],slot:slotOf(d),weekend:[0,6].includes(d.getDay()),device});
+    const id=await api.addVisit({toilet_id:toilet.id,place_id:placeId,v,feats:[...feats].slice(0,20),slot:slotOf(d),weekend:[0,6].includes(d.getDay()),device});
     last={id,placeId,name:exist?.name||name,label:toilet.label,v};
     const rec=JSON.parse(ls.get("kiretoko_recent")||"[]").filter(x=>x!==placeId); rec.unshift(placeId); ls.set("kiretoko_recent",JSON.stringify(rec.slice(0,8)));
     showThanks();
@@ -424,7 +424,7 @@ function stat(t){
    さがす
 ========================================================= */
 function renderFilters(){
-  const F=[["near","📍 近い順"],["always","🌟 いつも綺麗"],["picky","🧤 潔癖さんOK"],["night","🌙 夜も綺麗"],["babyok","👶 赤ちゃん連れOK"],["kids","🧒 子どもも安心"],["gender","🚺🚹 男女別あり"],["shared","🚻 男女共用あり"]];
+  const F=[["near","📍 近い順"],["always","🌟 いつも綺麗"],["picky","🧤 潔癖さんOK"],["night","🌙 夜も綺麗"],["babyok","👶 赤ちゃん連れOK"],["kids","🧒 子どもも安心"],["wheel","♿ 車いすOK"],["ostomate","✚ オストメイト"],["lgbtq","🏳️‍🌈 LGBTQフレンドリー"],["gender","🚺🚹 男女別あり"],["shared","🚻 男女共用あり"]];
   $("#filters").innerHTML=F.map(([k,l])=>`<button class="chip ${filter[k]?"on":""}" data-f="${k}">${l}</button>`).join("");
   $("#filters").querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{
     const k=b.dataset.f;
@@ -456,7 +456,7 @@ function renderList(){
     }
     const ts=all.map(t=>({t,s:stat(t)})).filter(x=>x.s.n>0)
       .filter(x=>focusId||((!filter.always||x.s.always)&&(!filter.picky||x.s.picky)&&(!filter.night||x.s.night)
-        &&(!filter.babyok||x.s.fc.baby||x.s.fc.stroller||x.s.fc.chair)&&(!filter.kids||x.s.fc.kidseat||x.s.fc.kidsafe)))
+        &&(!filter.babyok||x.s.fc.baby||x.s.fc.stroller||x.s.fc.chair)&&(!filter.kids||x.s.fc.kidseat||x.s.fc.kidsafe)&&(!filter.wheel||x.s.fc.wheelchair||x.t.kind==="多目的")&&(!filter.ostomate||x.s.fc.ostomate)&&(!filter.lgbtq||x.s.fc.lgbtq)))
       .sort((a,b)=>b.s.always-a.s.always||b.s.rate-a.s.rate||b.s.n-a.s.n);
     const d=(myPos&&p.lat!=null)?dist(myPos,p):null;
     return ts.length?{p,ts,best:ts[0].s,d}:null;

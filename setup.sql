@@ -24,7 +24,7 @@ create table if not exists visits (
   toilet_id text not null references toilets(id) on delete cascade,
   place_id text not null references places(id) on delete cascade,
   v smallint not null check (v between 0 and 2),            -- 0=イマイチ 1=ふつう 2=綺麗
-  feats text[] not null default '{}' check (cardinality(feats) <= 10),
+  feats text[] not null default '{}' check (cardinality(feats) <= 20),
   slot text not null check (slot in ('朝','昼','夕方','夜')),
   weekend boolean not null,
   device text not null check (char_length(device) between 8 and 64),
@@ -76,3 +76,7 @@ returns void language sql security definer set search_path = public as $$
 $$;
 revoke all on function set_place_location(text, double precision, double precision) from public;
 grant execute on function set_place_location(text, double precision, double precision) to anon, authenticated;
+
+-- 設備の項目を増やしたときのための上限変更（2026-12 追加）
+alter table visits drop constraint if exists visits_feats_check;
+alter table visits add constraint visits_feats_check check (cardinality(feats) <= 20);
