@@ -206,7 +206,8 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:24px;line-he
         <textarea id="fText" maxlength="300" placeholder="例：便座ピカピカ、床に髪の毛ゼロ。ペーパーの予備もきっちり。" style="margin-top:6px"></textarea>
         <button class="btn wide ghost" id="cmtBtn" style="margin-top:8px">💬 ひとことを追加</button>
       </div>
-      <button class="btn wide" id="shareThis" style="margin-top:14px">📣 このトイレ情報を友だちに教える</button>
+      <button class="btn wide ghost" id="saveThis" style="margin-top:14px">☆ マイ綺麗トイレに保存</button>
+      <button class="btn wide" id="shareThis" style="margin-top:8px">📣 このトイレ情報を友だちに教える</button>
       <div style="display:flex;gap:8px;margin-top:8px">
         <button class="btn ghost" style="flex:1" id="againBtn">別のトイレも報告</button>
         <button class="btn ghost" style="flex:1" id="seeBtn">みんなの報告</button>
@@ -296,7 +297,7 @@ const api = live ? {
 ========================================================= */
 let places=[], toilets=[], visits=[], loaded=false;
 let feats=new Set(), sel={kind:"",knownId:""}, last=null, here=null, myPos=null;
-let filter={always:false,picky:false,night:false,babyok:false,kids:false,wheel:false,ostomate:false,lgbtq:false,gender:false,shared:false,near:false};
+let filter={saved:false,always:false,picky:false,night:false,babyok:false,kids:false,wheel:false,ostomate:false,lgbtq:false,gender:false,shared:false,near:false};
 let areaSel="", focusId="";
 const open=new Set();
 
@@ -460,7 +461,7 @@ function showThanks(){
   const [e,t,m]=pick(THANKS[last.v]);
   $("#tEmoji").textContent=e; $("#tTitle").textContent=t;
   $("#tMsg").innerHTML=`${esc(m)}<br><b>${esc(last.name)}</b>・${esc(last.label)}`;
-  $("#postForm").hidden=true; $("#thanks").hidden=false; $("#extra").hidden=false;
+  $("#postForm").hidden=true; $("#thanks").hidden=false; $("#extra").hidden=false; paintSaveThis();
   $("#fText").value=""; $("#cmtBtn").disabled=false;
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -474,6 +475,17 @@ function resetForm(){ here=null; picked=null; $("#osmRes").innerHTML=""; $("#loc
 $("#againBtn").onclick=resetForm;
 $("#seeBtn").onclick=()=>{ resetForm(); show("find"); };
 $("#shareThis").onclick=()=>openShare(last.placeId);
+$("#saveThis").onclick=()=>{ toggleSave(last.placeId); paintSaveThis(); };
+function paintSaveThis(){ if(last) $("#saveThis").textContent=saved.has(last.placeId)?"⭐ マイ綺麗トイレに保存済み":"☆ マイ綺麗トイレに保存"; }
+
+/* マイ綺麗トイレ（この端末に保存。ログイン不要） */
+let savedAt={}; try{ savedAt=JSON.parse(ls.get("kiretoko_saved")||"{}")||{}; }catch{ savedAt={}; }
+const saved=new Set(Object.keys(savedAt));
+function toggleSave(id){
+  if(saved.has(id)){ saved.delete(id); delete savedAt[id]; toast("保存をはずしました"); }
+  else { saved.add(id); savedAt[id]=Date.now(); toast(pick(["⭐ 保存しました。潔癖さんの味方がまたひとつ🧤","⭐ マイ綺麗トイレに追加！心の安全地帯です","⭐ 保存しました。もう迷子になりません🧻"])); }
+  ls.set("kiretoko_saved",JSON.stringify(savedAt)); renderFilters(); renderList();
+}
 
 /* =========================================================
    集計
@@ -500,7 +512,7 @@ function stat(t){
    さがす
 ========================================================= */
 function renderFilters(){
-  const F=[["near","📍 近い順"],["always","🌟 いつも綺麗"],["picky","🧤 潔癖さんOK"],["night","🌙 夜も綺麗"],["babyok","👶 赤ちゃん連れOK"],["kids","🧒 子どもも安心"],["wheel","♿ 車いすOK"],["ostomate","✚ オストメイト"],["lgbtq","🏳️‍🌈 LGBTQフレンドリー"],["gender","🚺🚹 男女別あり"],["shared","🚻 男女共用あり"]];
+  const F=[["saved",`⭐ マイ綺麗トイレ${saved.size?`（${saved.size}）`:""}`],["near","📍 近い順"],["always","🌟 いつも綺麗"],["picky","🧤 潔癖さんOK"],["night","🌙 夜も綺麗"],["babyok","👶 赤ちゃん連れOK"],["kids","🧒 子どもも安心"],["wheel","♿ 車いすOK"],["ostomate","✚ オストメイト"],["lgbtq","🏳️‍🌈 LGBTQフレンドリー"],["gender","🚺🚹 男女別あり"],["shared","🚻 男女共用あり"]];
   $("#filters").innerHTML=F.map(([k,l])=>`<button class="chip ${filter[k]?"on":""}" data-f="${k}">${l}</button>`).join("");
   $("#filters").querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{
     const k=b.dataset.f;
@@ -545,16 +557,19 @@ function renderList(){
     if(!p){ list.innerHTML=`<div class="empty"><div class="big">🔎</div>このお店の情報が見つかりませんでした。</div>`; return; }
   } else {
     fb.hidden=true;
-    rows=rows.filter(r=>(!q||norm(r.p.name+r.p.area).includes(q))&&(!areaSel||r.p.area===areaSel));
+    rows=rows.filter(r=>(!q||norm(r.p.name+r.p.area).includes(q))&&(!areaSel||r.p.area===areaSel)&&(!filter.saved||saved.has(r.p.id)));
+    if(filter.saved) rows.sort((a,b)=>(savedAt[b.p.id]||0)-(savedAt[a.p.id]||0));
     if(filter.near){ rows=rows.filter(r=>r.d!=null).sort((a,b)=>a.d-b.d); }
     else rows.sort((a,b)=>(b.best.always-a.best.always)||(b.best.rate-a.best.rate)||(b.best.n-a.best.n));
   }
   if(viewMode==="map"&&!focusId){ renderMap(rows); return; }
+  if(!rows.length&&filter.saved){ list.innerHTML=`<div class="empty"><div class="big">⭐</div>まだ保存したトイレがありません。<br>お店の「☆」を押すと、ここにあなただけの<br>綺麗なトイレリストができます🧤</div>`; return; }
   if(!rows.length){ list.innerHTML=`<div class="empty"><div class="big">🔎</div>${filter.near?"近くで位置つきの報告がまだありません。<br>報告するとき「📍今ここにいる」を押すと増えていきます。":"条件に合うキレトコが見つかりませんでした。<br>フィルターを少しゆるめてみてね。"}</div>`; return; }
 
   list.innerHTML=rows.slice(0,200).map(({p,ts,d})=>`<article class="card place ${focusId===p.id?"hl":""}" id="card-${esc(p.id)}">
     <div style="display:flex;align-items:flex-start;gap:8px">
       <div style="flex:1;min-width:0"><h3>${esc(p.name)}</h3><div class="meta">📍${esc(p.area)}${d!=null?`・<span class="locOn">${fmtDist(d)}</span>`:""}</div><a class="gmap" href="${gmapUrl(p)}" target="_blank" rel="noopener">🗺️ Googleマップで開く</a></div>
+      <button class="btn sm ghost" data-sv="${esc(p.id)}" aria-label="保存" title="マイ綺麗トイレに保存">${saved.has(p.id)?"⭐":"☆"}</button>
       <button class="btn sm ghost" data-sh="${esc(p.id)}" aria-label="シェア">📣</button>
       <button class="btn sm" data-go="${esc(p.id)}">ここ行った！</button>
     </div>
@@ -573,6 +588,7 @@ function renderList(){
   </article>`).join("");
   list.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const id=b.dataset.o;open.has(id)?open.delete(id):open.add(id);renderList();});
   list.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>openShare(b.dataset.sh));
+  list.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>toggleSave(b.dataset.sv));
   list.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ resetForm(); fillPlace(places.find(x=>x.id===b.dataset.go)); show("post"); window.scrollTo({top:0,behavior:"smooth"}); });
 }
 
