@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>キレトコ｜キレイなとこ、教えあお。</title>
+<meta name="description" content="「ここのトイレ綺麗だったよ！」を10秒で教えあうサイト。いつも綺麗・潔癖さんOK・赤ちゃん連れOKのトイレがわかります。ログイン不要。">
+<meta name="theme-color" content="#2bb3a3">
+<!-- ▼公開したURLに合わせて「https://kiretoko.vercel.app」の部分を書き換えてください（手順書の⑤） -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="キレトコ｜キレイなとこ、教えあお。">
+<meta property="og:description" content="「ここのトイレ綺麗だったよ！」を10秒で。いつも綺麗・潔癖さんOK・赤ちゃん連れOKがわかる。">
+<meta property="og:url" content="https://kiretoko.vercel.app/">
+<meta property="og:image" content="https://kiretoko.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="キレトコ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#f4fbfa;--card:#fff;--ink:#173b3a;--sub:#5f7c7a;--line:#d9ebe8;--mint:#2bb3a3;--mint-d:#1d8a7e;--mint-l:#e3f6f3;--sky:#7cc6f2;--sun:#ffcf5c;--peach:#ff8f7a;--r:18px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:"Zen Maru Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(circle at 12% 8%,#fff 0 40px,transparent 41px),radial-gradient(circle at 88% 3%,#e6f7ff 0 26px,transparent 27px),radial-gradient(circle at 70% 14%,#fff 0 12px,transparent 13px);background-attachment:fixed}
+.wrap{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom))}
+header{text-align:center;padding:8px 0 2px;position:relative}
+.logo{font-size:38px;font-weight:900;letter-spacing:.04em;margin:0;color:var(--mint-d)}
+.logo span{display:inline-block;animation:bob 3s ease-in-out infinite}
+.logo span:nth-child(2){animation-delay:.2s}.logo span:nth-child(3){animation-delay:.4s}.logo span:nth-child(4){animation-delay:.6s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.tag{margin:2px 0 0;color:var(--sub);font-size:14px}
+.hdrShare{position:absolute;right:0;top:12px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;font:inherit;font-size:13px;font-weight:700;color:var(--mint-d);cursor:pointer}
+.notice{background:#fff7e0;border:1px solid #f3e1a8;color:#7a5d10;padding:10px 12px;border-radius:12px;font-size:13px;margin:12px 0;line-height:1.6}
+.banner{background:#fff;border:1.5px solid var(--mint);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:13.5px;line-height:1.6;position:relative}
+.banner .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:18px;color:var(--sub);cursor:pointer}
+.tabs{display:flex;gap:8px;background:#fff;padding:6px;border-radius:999px;border:1px solid var(--line);margin:14px 0}
+.tabs button{flex:1;border:0;background:transparent;padding:11px;border-radius:999px;font:inherit;font-weight:700;color:var(--sub);cursor:pointer;font-size:15px}
+.tabs button.on{background:var(--mint);color:#fff;box-shadow:0 4px 12px #2bb3a344}
+input,textarea{font:inherit;color:var(--ink);border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px;width:100%;outline:none;font-size:16px}
+input:focus,textarea:focus{border-color:var(--mint)}
+textarea{min-height:80px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer;color:var(--sub)}
+.chip.on{background:var(--mint-l);border-color:var(--mint);color:var(--mint-d);font-weight:700}
+.card{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px;border:1px solid var(--line);box-shadow:0 6px 18px #1d8a7e0d}
+.step{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;margin:4px 0 10px}
+.step i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--mint);color:#fff;display:grid;place-items:center;font-size:14px;flex:0 0 26px}
+.gap{height:18px}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.verdicts{display:grid;gap:10px}
+.v{border:0;border-radius:16px;padding:16px;font:inherit;font-weight:900;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s}
+.v:active{transform:scale(.97)} .v:disabled{opacity:.5}
+.v.good{background:var(--mint);color:#fff;font-size:21px;padding:20px;box-shadow:0 6px 16px #2bb3a355}
+.v.ok{background:#eef6ff;color:#1f5f93} .v.bad{background:#fff0ec;color:#a2412f}
+.vrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12.5px;color:var(--sub);margin-top:6px}
+.btn{border:0;border-radius:12px;padding:11px 15px;font:inherit;font-weight:700;cursor:pointer;background:var(--mint);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+.btn.sm{padding:7px 11px;font-size:13px} .btn.wide{width:100%}
+.btn.line{background:#06c755} .btn.xx{background:#111}
+.thanks{text-align:center;padding:18px 10px 8px;animation:pop .35s ease}
+.thanks .big{font-size:54px;line-height:1} .thanks h2{margin:10px 0 4px;font-size:20px}
+@keyframes pop{from{transform:scale(.95);opacity:0}to{transform:none;opacity:1}}
+.place h3{font-size:18px;font-weight:900;margin:0}
+.place.hl{border-color:var(--mint);box-shadow:0 0 0 3px #2bb3a333}
+.meta{font-size:12.5px;color:var(--sub)}
+.toilet{border-top:1px dashed var(--line);margin-top:12px;padding-top:12px}
+.tname{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bar{height:8px;background:#eef3f2;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.bar b{display:block;height:100%;background:linear-gradient(90deg,var(--sky),var(--mint));border-radius:99px}
+.slots{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.slot{font-size:11.5px;padding:3px 8px;border-radius:8px;background:#f1f5f4;color:#9aaeac}
+.slot.g{background:var(--mint-l);color:var(--mint-d);font-weight:700} .slot.m{background:#eef6ff;color:#1f5f93} .slot.b{background:#fff0ec;color:#a2412f}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.badge{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--mint-l);color:var(--mint-d)}
+.badge.always{background:#fff3cf;color:#8a6200} .badge.night{background:#ece8ff;color:#4b3ba0} .badge.picky{background:#e4f2ff;color:#1f5f93} .badge.warn{background:#ffe9e4;color:#a2412f} .badge.new{background:#f1f5f4;color:var(--sub)}
+.feats{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.feats span{font-size:11.5px;border:1px dashed var(--line);border-radius:8px;padding:2px 7px;color:var(--sub)}
+.voice{background:var(--mint-l);border-radius:12px;padding:9px 11px;font-size:13px;margin-top:8px;line-height:1.6}
+.more{background:none;border:0;color:var(--mint-d);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:0;margin-top:8px}
+.empty{text-align:center;color:var(--sub);padding:36px 10px;line-height:1.8}
+.empty .big{font-size:48px}
+.spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+footer{text-align:center;font-size:12px;color:var(--sub);margin-top:24px;line-height:1.7}
+.suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sheetBg{position:fixed;inset:0;background:#173b3a66;z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));animation:up .25s ease;max-height:92vh;overflow:auto}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.qr{display:flex;justify-content:center;margin:14px 0 6px}
+.qr canvas,.qr img{border:10px solid #fff;border-radius:12px;box-shadow:0 0 0 1.5px var(--line)}
+.steps3{display:grid;gap:8px;margin:10px 0}
+.steps3 div{display:flex;gap:10px;align-items:center;font-size:14px}
+.steps3 b{font-size:24px}
+.locOn{color:var(--mint-d);font-weight:700}
+.areaRow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:none}
+.areaRow::-webkit-scrollbar{display:none}
+.areaRow .chip{white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 class="logo"><span>キ</span><span>レ</span><span>ト</span><span>コ</span></h1>
+    <p class="tag">「ここのトイレ綺麗だったよ！」を10秒で。🧻</p>
+    <button class="hdrShare" id="hdrShare">📣 教える</button>
+  </header>
+  <div id="modeNote" class="notice" hidden></div>
+  <div id="welcome" class="banner" hidden>
+    <button class="x" id="welX" aria-label="閉じる">×</button>
+    <b>ようこそ、キレトコへ 🫧</b>
+    <div class="steps3">
+      <div><b>🚻</b>行ったお店のトイレをえらんで</div>
+      <div><b>✨</b>「綺麗だった！」をタップするだけ</div>
+      <div><b>🔍</b>みんなの報告で「いつも綺麗」がわかる</div>
+    </div>
+    <span class="meta">ログイン不要・名前も出ません。写真の投稿はありません。</span>
+  </div>
+  <div id="install" class="banner" hidden>
+    <button class="x" id="insX" aria-label="閉じる">×</button>
+    <b>📲 ホーム画面に置くとアプリみたいに使えます</b>
+    <div class="meta" id="insHow" style="margin-top:4px"></div>
+    <button class="btn sm" id="insBtn" style="margin-top:8px" hidden>ホーム画面に追加</button>
+  </div>
+
+  <div class="tabs">
+    <button id="tabPost" class="on">🧻 報告する</button>
+    <button id="tabFind">🔍 さがす</button>
+  </div>
+
+  <!-- 報告する -->
+  <section id="viewPost">
+    <div id="postForm" class="card">
+      <div class="step"><i>1</i>どこのトイレ？</div>
+      <div class="two">
+        <input id="fName" maxlength="60" placeholder="お店・施設名" list="placeList" autocomplete="off">
+        <input id="fArea" maxlength="30" placeholder="エリア（例：新宿）" autocomplete="off">
+      </div>
+      <datalist id="placeList"></datalist>
+      <div class="suggest" id="recent"></div>
+      <button class="chip" id="locBtn" style="margin-top:8px">📍 今ここにいる（近い順検索に使います）</button>
+
+      <div class="gap"></div>
+      <div class="step"><i>2</i>どのトイレ？</div>
+      <div class="chips" id="known"></div>
+      <div class="chips" id="kinds" style="margin-top:6px"></div>
+      <input id="fFloor" maxlength="12" placeholder="階・場所（任意：3F、改札内など）" style="margin-top:8px" autocomplete="off">
+
+      <div class="gap"></div>
+      <div class="step"><i>3</i>あったもの <span class="meta" style="font-weight:400">（任意・タップだけ）</span></div>
+      <div class="chips" id="feats"></div>
+
+      <div class="gap"></div>
+      <div class="step"><i>4</i>どうだった？</div>
+      <div class="verdicts">
+        <button class="v good" data-v="2">✨ 綺麗だった！</button>
+        <div class="vrow">
+          <button class="v ok" data-v="1">🙂 ふつう</button>
+          <button class="v bad" data-v="0">😢 イマイチ</button>
+        </div>
+      </div>
+      <div class="hint" id="slotHint"></div>
+    </div>
+
+    <div id="thanks" class="card" hidden>
+      <div class="thanks">
+        <div class="big" id="tEmoji">🧻</div>
+        <h2 id="tTitle">報告ありがとう！</h2>
+        <div class="meta" id="tMsg"></div>
+      </div>
+      <div id="extra" style="margin-top:10px">
+        <div style="font-weight:700;font-size:14px">ひとこと残す？ <span class="meta">（任意）</span></div>
+        <textarea id="fText" maxlength="300" placeholder="例：便座ピカピカ、床に髪の毛ゼロ。ペーパーの予備もきっちり。" style="margin-top:6px"></textarea>
+        <button class="btn wide ghost" id="cmtBtn" style="margin-top:8px">💬 ひとことを追加</button>
+      </div>
+      <button class="btn wide" id="shareThis" style="margin-top:14px">📣 このトイレ情報を友だちに教える</button>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn ghost" style="flex:1" id="againBtn">別のトイレも報告</button>
+        <button class="btn ghost" style="flex:1" id="seeBtn">みんなの報告</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- さがす -->
+  <section id="viewFind" hidden>
+    <div id="focusBar" class="banner" hidden></div>
+    <input id="q" placeholder="店名・エリアでさがす（例：新宿、カフェ）" autocomplete="off">
+    <div class="areaRow" id="areas" style="margin-top:10px"></div>
+    <div class="chips" id="filters" style="margin:4px 0 14px"></div>
+    <div id="list"><div class="empty"><span class="spin">🫧</span><br>読み込み中…</div></div>
+  </section>
+
+  <footer>
+    「いつも綺麗」は3件以上の報告で8割以上が「綺麗」のとき自動でつきます。<br>
+    お店やスタッフへの悪口、個人が特定できる内容は書かないでね。<br>
+    <a href="#" id="footShare" style="color:var(--mint-d)">キレトコを友だちに教える</a>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+<div id="sheetRoot"></div>
+
+<script>
+(() => {
+/* =========================================================
+   設定・定数
+========================================================= */
+const KINDS=["女性用","男性用","男女共用","多目的"];
+const SLOTS=["朝","昼","夕方","夜"];
+const FEATS=[["picky","🧤 潔癖さんでもOK"],["baby","👶 おむつ替え台"],["chair","🪑 ベビーチェア"],["stroller","🛒 ベビーカーで入れる"],["kidseat","🧒 子ども用便座"],["kidsafe","🔆 子どもも安心（明るい・人目あり）"],["washlet","🚿 温水洗浄便座"],["cleaner","🧴 便座クリーナー"]];
+const CFG=window.KIRETOKO_CONFIG||{};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/\s+/g,"");
+const hash=s=>{let h=5381;for(const ch of s)h=((h<<5)+h+ch.codePointAt(0))>>>0;return h.toString(36);};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2600);};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+function slotOf(d=new Date()){const h=d.getHours();return h>=5&&h<11?"朝":h>=11&&h<16?"昼":h>=16&&h<19?"夕方":"夜";}
+function ago(t){const m=(Date.now()-t)/60000;if(m<60)return "さっき";if(m<1440)return Math.floor(m/60)+"時間前";const d=Math.floor(m/1440);return d<30?d+"日前":Math.floor(d/30)+"ヶ月前";}
+function dist(a,b){const R=6371e3,r=x=>x*Math.PI/180,dLa=r(b.lat-a.lat),dLo=r(b.lng-a.lng);const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+const fmtDist=m=>m<1000?`約${Math.max(100,Math.round(m/100)*100)}m`:`約${(m/1000).toFixed(1)}km`;
+
+/* 端末ID（名前の代わり。同じトイレへの報告は1日1回まで） */
+let device=ls.get("kiretoko_device");
+if(!device){ device=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)); ls.set("kiretoko_device",device); }
+
+/* =========================================================
+   データの出し入れ（Supabase。未設定ならお試しモード）
+========================================================= */
+const live = !!(CFG.url && CFG.anonKey && window.supabase);
+const sb = live ? window.supabase.createClient(CFG.url, CFG.anonKey, {auth:{persistSession:false}}) : null;
+const mem={places:[],toilets:[],visits:[],seq:1};
+const api = live ? {
+  async load(){
+    const [p,t,v]=await Promise.all([
+      sb.from("places").select("id,name,area,lat,lng,created_at").limit(5000),
+      sb.from("toilets").select("id,place_id,label,kind").limit(10000),
+      sb.from("visits").select("id,toilet_id,place_id,v,feats,slot,weekend,comment,created_at").order("created_at",{ascending:false}).limit(20000)
+    ]);
+    const err=p.error||t.error||v.error; if(err) throw err;
+    return {places:p.data, toilets:t.data, visits:v.data};
+  },
+  async addPlace(r){ const {error}=await sb.from("places").upsert(r,{onConflict:"id",ignoreDuplicates:true}); if(error) throw error; },
+  async addToilet(r){ const {error}=await sb.from("toilets").upsert(r,{onConflict:"id",ignoreDuplicates:true}); if(error) throw error; },
+  async addVisit(r){ const {data,error}=await sb.from("visits").insert(r).select("id").single(); if(error) throw error; return data.id; },
+  async addComment(id,text){ const {error}=await sb.rpc("add_comment",{p_id:id,p_device:device,p_comment:text}); if(error) throw error; },
+  async setLoc(id,lat,lng){ const {error}=await sb.rpc("set_place_location",{p_id:id,p_lat:lat,p_lng:lng}); if(error) throw error; }
+} : {
+  async load(){ return {places:mem.places,toilets:mem.toilets,visits:mem.visits}; },
+  async addPlace(r){ if(!mem.places.find(x=>x.id===r.id)) mem.places.push({...r,created_at:new Date().toISOString()}); },
+  async addToilet(r){ if(!mem.toilets.find(x=>x.id===r.id)) mem.toilets.push(r); },
+  async addVisit(r){ const day=new Date().toDateString(); if(mem.visits.find(x=>x.toilet_id===r.toilet_id&&x._dev===r.device&&x._day===day)) throw {code:"23505"};
+    const id=mem.seq++; const {device:_d,...rest}=r; mem.visits.unshift({...rest,id,comment:null,created_at:new Date().toISOString(),_dev:r.device,_day:day}); return id; },
+  async addComment(id,text){ const v=mem.visits.find(x=>x.id===id); if(v&&!v.comment) v.comment=text.slice(0,300); },
+  async setLoc(id,lat,lng){ const p=mem.places.find(x=>x.id===id); if(p&&p.lat==null){p.lat=+lat.toFixed(3);p.lng=+lng.toFixed(3);} }
+};
+
+/* =========================================================
+   状態
+========================================================= */
+let places=[], toilets=[], visits=[], loaded=false;
+let feats=new Set(), sel={kind:"",knownId:""}, last=null, here=null, myPos=null;
+let filter={always:false,picky:false,night:false,babyok:false,kids:false,gender:false,shared:false,near:false};
+let areaSel="", focusId="";
+const open=new Set();
+
+async function refresh(){
+  try{
+    const d=await api.load();
+    places=d.places.map(p=>({...p}));
+    toilets=d.toilets.map(t=>({id:t.id,placeId:t.place_id,label:t.label,kind:t.kind}));
+    visits=d.visits.map(v=>({id:v.id,toiletId:v.toilet_id,placeId:v.place_id,v:v.v,feats:v.feats||[],slot:v.slot,weekend:v.weekend,comment:v.comment,at:Date.parse(v.created_at)}));
+    const lastBy={}; visits.forEach(v=>{lastBy[v.placeId]=Math.max(lastBy[v.placeId]||0,v.at);}); places.forEach(p=>p.lastAt=lastBy[p.id]||0);
+    loaded=true; renderAll();
+  }catch(e){
+    console.error(e); loaded=true;
+    $("#modeNote").hidden=false; $("#modeNote").textContent="データを読み込めませんでした。電波のいいところで開き直してみてね。"; renderAll();
+  }
+}
+
+/* =========================================================
+   画面切り替え（#p-xxxx でお店を直接ひらける）
+========================================================= */
+function show(v){ $("#viewPost").hidden=v!=="post"; $("#viewFind").hidden=v!=="find";
+  $("#tabPost").classList.toggle("on",v==="post"); $("#tabFind").classList.toggle("on",v==="find"); if(v==="find") renderList(); }
+$("#tabPost").onclick=()=>show("post");
+$("#tabFind").onclick=()=>{ if(focusId){ focusId=""; history.replaceState(null,"",location.pathname); } show("find"); };
+function route(){ const m=location.hash.match(/^#p-([\w-]+)$/); if(m){ focusId=m[1]; show("find"); } }
+window.addEventListener("hashchange",()=>{route();renderList();});
+
+/* =========================================================
+   報告フォーム
+========================================================= */
+const now=new Date();
+$("#slotHint").textContent=`🕐 「${[0,6].includes(now.getDay())?"休日":"平日"}の${slotOf(now)}」の報告として記録されます`;
+
+function findPlace(){ const n=norm($("#fName").value), a=norm($("#fArea").value); if(!n) return null;
+  return places.find(p=>norm(p.name)===n && (!a || norm(p.area)===a)) || null; }
+function renderKinds(){
+  $("#kinds").innerHTML=KINDS.map(k=>`<button class="chip ${sel.kind===k&&!sel.knownId?"on":""}" data-k="${k}">${k}</button>`).join("");
+  $("#kinds").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{sel.kind=sel.kind===b.dataset.k&&!sel.knownId?"":b.dataset.k;sel.knownId="";renderKinds();renderKnown();});
+}
+function renderKnown(){
+  const p=findPlace(); const ts=p?toilets.filter(t=>t.placeId===p.id):[];
+  $("#known").innerHTML=ts.length?`<span class="meta" style="width:100%">登録済みのトイレ：</span>`+ts.map(t=>`<button class="chip ${sel.knownId===t.id?"on":""}" data-t="${esc(t.id)}">📍${esc(t.label)}</button>`).join(""):"";
+  $("#known").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{sel.knownId=sel.knownId===b.dataset.t?"":b.dataset.t;sel.kind="";renderKnown();renderKinds();});
+}
+function renderFeats(){
+  $("#feats").innerHTML=FEATS.map(([k,l])=>`<button class="chip ${feats.has(k)?"on":""}" data-x="${k}">${l}</button>`).join("");
+  $("#feats").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{feats.has(b.dataset.x)?feats.delete(b.dataset.x):feats.add(b.dataset.x);renderFeats();});
+}
+function renderRecent(){
+  $("#placeList").innerHTML=places.map(p=>`<option value="${esc(p.name)}">${esc(p.area)}</option>`).join("");
+  const mine=JSON.parse(ls.get("kiretoko_recent")||"[]").map(id=>places.find(p=>p.id===id)).filter(Boolean).slice(0,4);
+  $("#recent").innerHTML=mine.map(p=>`<button class="chip" data-p="${esc(p.id)}">🕘 ${esc(p.name)}</button>`).join("");
+  $("#recent").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>fillPlace(places.find(x=>x.id===b.dataset.p)));
+}
+function fillPlace(p){ $("#fName").value=p.name; $("#fArea").value=p.area; sel={kind:"",knownId:""}; renderKnown(); renderKinds(); }
+$("#fName").oninput=()=>{ sel.knownId=""; const p=findPlace(); if(p&&!$("#fArea").value) $("#fArea").value=p.area; renderKnown(); renderKinds(); };
+$("#fArea").oninput=()=>{ sel.knownId=""; renderKnown(); };
+
+function getPos(){
+  return new Promise((res,rej)=>{
+    if(!navigator.geolocation) return rej(new Error("no geo"));
+    navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude}),rej,{enableHighAccuracy:false,timeout:10000,maximumAge:120000});
+  });
+}
+$("#locBtn").onclick=async()=>{
+  const b=$("#locBtn");
+  if(here){ here=null; b.classList.remove("on"); b.textContent="📍 今ここにいる（近い順検索に使います）"; return; }
+  b.textContent="📍 位置を確認中…";
+  try{ here=await getPos(); myPos=here; b.classList.add("on"); b.textContent="📍 位置OK（お店の場所として100m単位で記録）"; }
+  catch{ b.textContent="📍 位置がわかりませんでした（なくても報告できます）"; }
+};
+
+document.querySelectorAll(".v").forEach(b=>b.onclick=()=>submit(+b.dataset.v));
+
+async function submit(v){
+  const name=$("#fName").value.trim(), area=$("#fArea").value.trim();
+  if(!name){ toast("① のお店・施設名を入れてね"); $("#fName").focus(); return; }
+  if(!area){ toast("① のエリアも入れてね（同じ名前のお店対策です）"); $("#fArea").focus(); return; }
+  let toilet=sel.knownId?toilets.find(t=>t.id===sel.knownId):null;
+  if(!toilet && !sel.kind){ toast("② のトイレの種類をえらんでね"); return; }
+  document.querySelectorAll(".v").forEach(b=>b.disabled=true);
+  try{
+    const placeId="p"+hash(norm(name)+"|"+norm(area));
+    const exist=places.find(p=>p.id===placeId);
+    await api.addPlace({id:placeId,name:exist?.name||name,area:exist?.area||area});
+    if(here && !(exist&&exist.lat!=null)) await api.setLoc(placeId,here.lat,here.lng).catch(()=>{});
+    if(!toilet){
+      const floor=$("#fFloor").value.trim(); const label=(floor?floor+" ":"")+sel.kind;
+      const tid=placeId+"-"+hash(norm(label));
+      await api.addToilet({id:tid,place_id:placeId,label,kind:sel.kind});
+      toilet={id:tid,label};
+    }
+    const d=new Date();
+    const id=await api.addVisit({toilet_id:toilet.id,place_id:placeId,v,feats:[...feats],slot:slotOf(d),weekend:[0,6].includes(d.getDay()),device});
+    last={id,placeId,name:exist?.name||name,label:toilet.label,v};
+    const rec=JSON.parse(ls.get("kiretoko_recent")||"[]").filter(x=>x!==placeId); rec.unshift(placeId); ls.set("kiretoko_recent",JSON.stringify(rec.slice(0,8)));
+    showThanks();
+    refresh();
+  }catch(e){
+    if(e?.code==="23505") toast("このトイレは今日もう報告済みです。ありがとう！🧻");
+    else { console.error(e); toast("送れませんでした。電波のいいところでもう一度🙏"); }
+  }finally{ document.querySelectorAll(".v").forEach(b=>b.disabled=false); }
+}
+
+const THANKS={
+  2:[["🧻","報告ありがとう！","あなたのおかげで、未来の誰かが救われました。"],["👑","ナイス報告！","今日のあなたはトイレの守護神です。"],["✨","記録しました！","この情報、地味にめちゃくちゃ助かるやつです。"]],
+  1:[["🙂","報告ありがとう！","「ふつう」も立派なデータ。ちょうどいい安心感です。"],["📝","記録しました！","平均点の情報こそ、意外とみんな知りたいんです。"]],
+  0:[["🧹","正直な報告ありがとう","次に行く人の心の準備になります。えらい。"],["🫧","記録しました","次はピカピカになってますように…！"]]
+};
+function showThanks(){
+  const [e,t,m]=pick(THANKS[last.v]);
+  $("#tEmoji").textContent=e; $("#tTitle").textContent=t;
+  $("#tMsg").innerHTML=`${esc(m)}<br><b>${esc(last.name)}</b>・${esc(last.label)}`;
+  $("#postForm").hidden=true; $("#thanks").hidden=false; $("#extra").hidden=false;
+  $("#fText").value=""; $("#cmtBtn").disabled=false;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("#cmtBtn").onclick=async()=>{
+  const text=$("#fText").value.trim(); if(!text){ toast("ひとことを書いてね"); return; }
+  $("#cmtBtn").disabled=true;
+  try{ await api.addComment(last.id,text); $("#extra").hidden=true; toast("ひとことも追加しました！ありがとう💬"); refresh(); }
+  catch(e){ console.error(e); $("#cmtBtn").disabled=false; toast("追加できませんでした。もう一度どうぞ"); }
+};
+function resetForm(){ $("#thanks").hidden=true; $("#postForm").hidden=false; $("#fFloor").value=""; sel={kind:"",knownId:""}; feats.clear(); renderFeats(); renderKinds(); renderKnown(); }
+$("#againBtn").onclick=resetForm;
+$("#seeBtn").onclick=()=>{ resetForm(); show("find"); };
+$("#shareThis").onclick=()=>openShare(last.placeId);
+
+/* =========================================================
+   集計
+========================================================= */
+function stat(t){
+  const vs=visits.filter(v=>v.toiletId===t.id).sort((a,b)=>b.at-a.at);
+  const n=vs.length, good=vs.filter(v=>v.v===2).length, rate=n?good/n:0;
+  const bySlot=Object.fromEntries(SLOTS.map(s=>{const x=vs.filter(v=>v.slot===s);return [s,x.length?x.reduce((a,v)=>a+v.v,0)/x.length:null];}));
+  const night=vs.filter(v=>v.slot==="夜"), nightGood=night.length>=2&&night.filter(v=>v.v===2).length/night.length>=0.8;
+  const fc={}; vs.forEach(v=>(v.feats||[]).forEach(f=>fc[f]=(fc[f]||0)+1));
+  const always=n>=3&&rate>=0.8;
+  const picky=n>=2&&(fc.picky||0)>=Math.ceil(n/2)&&rate>=0.8;
+  const badges=[];
+  if(always) badges.push(["always","🌟 いつも綺麗"]);
+  if(nightGood) badges.push(["night","🌙 夜も綺麗"]);
+  if(picky) badges.push(["picky","🧤 潔癖さんOK"]);
+  if(n>=2&&vs[0].v===0&&vs[1].v===0) badges.push(["warn","⚠️ 最近イマイチ"]);
+  if(n<3) badges.push(["new",`🆕 あと${3-n}件で判定`]);
+  return {vs,n,rate,bySlot,badges,fc,always,picky,night:nightGood};
+}
+
+/* =========================================================
+   さがす
+========================================================= */
+function renderFilters(){
+  const F=[["near","📍 近い順"],["always","🌟 いつも綺麗"],["picky","🧤 潔癖さんOK"],["night","🌙 夜も綺麗"],["babyok","👶 赤ちゃん連れOK"],["kids","🧒 子どもも安心"],["gender","🚺🚹 男女別あり"],["shared","🚻 男女共用あり"]];
+  $("#filters").innerHTML=F.map(([k,l])=>`<button class="chip ${filter[k]?"on":""}" data-f="${k}">${l}</button>`).join("");
+  $("#filters").querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.f;
+    if(k==="near" && !filter.near){
+      b.textContent="📍 位置を確認中…";
+      try{ myPos=await getPos(); }catch{ toast("位置情報がオフみたい。設定で許可すると使えます"); renderFilters(); return; }
+    }
+    filter[k]=!filter[k]; renderFilters(); renderList();
+  });
+}
+function renderAreas(){
+  const cnt={}; places.forEach(p=>{ if(toilets.some(t=>t.placeId===p.id)) cnt[p.area]=(cnt[p.area]||0)+1; });
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  $("#areas").innerHTML=top.length?`<button class="chip ${!areaSel?"on":""}" data-a="">すべてのエリア</button>`+top.map(([a,c])=>`<button class="chip ${areaSel===a?"on":""}" data-a="${esc(a)}">${esc(a)}（${c}）</button>`).join(""):"";
+  $("#areas").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{areaSel=b.dataset.a;renderAreas();renderList();});
+}
+$("#q").oninput=()=>renderList();
+
+function renderList(){
+  const list=$("#list"); if(!loaded) return;
+  const fb=$("#focusBar");
+  if(!places.length){ fb.hidden=true; list.innerHTML=`<div class="empty"><div class="big">🚽✨</div>まだ報告がありません。<br>記念すべき第1号のキレイ情報、お待ちしてます！<br><br><button class="btn" id="go">報告する</button></div>`; $("#go").onclick=()=>show("post"); return; }
+  const q=norm($("#q").value);
+  let rows=places.map(p=>{
+    const all=toilets.filter(t=>t.placeId===p.id);
+    if(!focusId){
+      if(filter.gender&&!all.some(t=>t.kind==="女性用"||t.kind==="男性用")) return null;
+      if(filter.shared&&!all.some(t=>t.kind==="男女共用")) return null;
+    }
+    const ts=all.map(t=>({t,s:stat(t)})).filter(x=>x.s.n>0)
+      .filter(x=>focusId||((!filter.always||x.s.always)&&(!filter.picky||x.s.picky)&&(!filter.night||x.s.night)
+        &&(!filter.babyok||x.s.fc.baby||x.s.fc.stroller||x.s.fc.chair)&&(!filter.kids||x.s.fc.kidseat||x.s.fc.kidsafe)))
+      .sort((a,b)=>b.s.always-a.s.always||b.s.rate-a.s.rate||b.s.n-a.s.n);
+    const d=(myPos&&p.lat!=null)?dist(myPos,p):null;
+    return ts.length?{p,ts,best:ts[0].s,d}:null;
+  }).filter(Boolean);
+  if(focusId){
+    rows=rows.filter(r=>r.p.id===focusId);
+    const p=places.find(x=>x.id===focusId);
+    fb.hidden=false; fb.innerHTML=`<b>🔗 シェアされたお店を表示中</b><br><button class="btn sm ghost" id="allBtn" style="margin-top:8px">ほかのお店も見る</button>`;
+    $("#allBtn").onclick=()=>{ focusId=""; history.replaceState(null,"",location.pathname); renderList(); };
+    if(!p){ list.innerHTML=`<div class="empty"><div class="big">🔎</div>このお店の情報が見つかりませんでした。</div>`; return; }
+  } else {
+    fb.hidden=true;
+    rows=rows.filter(r=>(!q||norm(r.p.name+r.p.area).includes(q))&&(!areaSel||r.p.area===areaSel));
+    if(filter.near){ rows=rows.filter(r=>r.d!=null).sort((a,b)=>a.d-b.d); }
+    else rows.sort((a,b)=>(b.best.always-a.best.always)||(b.best.rate-a.best.rate)||(b.best.n-a.best.n));
+  }
+  if(!rows.length){ list.innerHTML=`<div class="empty"><div class="big">🔎</div>${filter.near?"近くで位置つきの報告がまだありません。<br>報告するとき「📍今ここにいる」を押すと増えていきます。":"条件に合うキレトコが見つかりませんでした。<br>フィルターを少しゆるめてみてね。"}</div>`; return; }
+
+  list.innerHTML=rows.slice(0,200).map(({p,ts,d})=>`<article class="card place ${focusId===p.id?"hl":""}" id="card-${esc(p.id)}">
+    <div style="display:flex;align-items:flex-start;gap:8px">
+      <div style="flex:1;min-width:0"><h3>${esc(p.name)}</h3><div class="meta">📍${esc(p.area)}${d!=null?`・<span class="locOn">${fmtDist(d)}</span>`:""}</div></div>
+      <button class="btn sm ghost" data-sh="${esc(p.id)}" aria-label="シェア">📣</button>
+      <button class="btn sm" data-go="${esc(p.id)}">ここ行った！</button>
+    </div>
+    ${ts.map(({t,s})=>{
+      const op=open.has(t.id)||focusId===p.id, voices=s.vs.filter(v=>v.comment).slice(0,5), lastV=s.vs[0];
+      return `<div class="toilet">
+        <div class="tname">🚻 ${esc(t.label)}<span class="meta" style="font-weight:400">綺麗率 <b style="color:var(--mint-d)">${Math.round(s.rate*100)}%</b>（${s.n}件）</span></div>
+        <div class="bar"><b style="width:${Math.round(s.rate*100)}%"></b></div>
+        <div class="slots">${SLOTS.map(x=>{const v=s.bySlot[x];return `<span class="slot ${v==null?"":v>=1.6?"g":v>=0.8?"m":"b"}">${x}${v==null?"":v>=1.6?"✨":v>=0.8?"🙂":"😢"}</span>`;}).join("")}</div>
+        <div class="badges">${s.badges.map(([c,l])=>`<span class="badge ${c}">${l}</span>`).join("")}</div>
+        ${Object.keys(s.fc).length?`<div class="feats">${FEATS.filter(([k])=>s.fc[k]).map(([k,l])=>`<span>${l}${s.fc[k]>1?` ×${s.fc[k]}`:""}</span>`).join("")}</div>`:""}
+        <div class="meta" style="margin-top:6px">最新：${ago(lastV.at)}・${lastV.weekend?"休日":"平日"}の${esc(lastV.slot)}・${["😢イマイチ","🙂ふつう","✨綺麗だった"][lastV.v]}</div>
+        ${voices.length&&focusId!==p.id?`<button class="more" data-o="${esc(t.id)}">${op?"▲ 閉じる":`▼ みんなのひとこと（${voices.length}）`}</button>`:""}
+        ${op?voices.map(v=>`<div class="voice">${["😢","🙂","✨"][v.v]} ${esc(v.comment)}<span class="meta">　${ago(v.at)}・${esc(v.slot)}</span></div>`).join(""):""}
+      </div>`;}).join("")}
+  </article>`).join("");
+  list.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const id=b.dataset.o;open.has(id)?open.delete(id):open.add(id);renderList();});
+  list.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>openShare(b.dataset.sh));
+  list.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ resetForm(); fillPlace(places.find(x=>x.id===b.dataset.go)); show("post"); window.scrollTo({top:0,behavior:"smooth"}); });
+}
+
+function renderAll(){ renderRecent(); renderKnown(); renderAreas(); renderList(); }
+
+/* =========================================================
+   シェア（LINE・X・リンクコピー・QRコード）
+========================================================= */
+const baseUrl=()=>location.origin+location.pathname;
+function shareInfo(placeId){
+  const p=placeId&&places.find(x=>x.id===placeId);
+  if(p){
+    const ts=toilets.filter(t=>t.placeId===p.id).map(stat).filter(s=>s.n);
+    const best=ts.sort((a,b)=>b.rate-a.rate)[0];
+    const extra=best?(best.always?"「いつも綺麗」認定🌟":`綺麗率${Math.round(best.rate*100)}%`):"";
+    return {url:baseUrl()+"#p-"+p.id, text:`${p.name}（${p.area}）のトイレ、${extra||"情報あり"}！ キレトコで見てみて🧻`, title:p.name};
+  }
+  return {url:baseUrl(), text:"綺麗なトイレを10秒で教えあえるサイト「キレトコ」🧻 ログイン不要だよ", title:"キレトコ"};
+}
+function openShare(placeId){
+  const s=shareInfo(placeId);
+  const root=$("#sheetRoot");
+  root.innerHTML=`<div class="sheetBg" id="bg"><div class="sheet" role="dialog" aria-label="シェア">
+    <h3>📣 ${placeId?"このお店のトイレ情報を教える":"キレトコを友だちに教える"}</h3>
+    <div class="meta">${esc(s.text)}</div>
+    ${navigator.share?`<button class="btn wide" id="natShare" style="margin-top:12px">📤 アプリをえらんでシェア</button>`:""}
+    <div class="grid2">
+      <a class="btn line" target="_blank" rel="noopener" href="https://line.me/R/share?text=${encodeURIComponent(s.text+"\n"+s.url)}">LINEで送る</a>
+      <a class="btn xx" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(s.text)}&url=${encodeURIComponent(s.url)}">Xでポスト</a>
+    </div>
+    <button class="btn ghost wide" id="copyBtn" style="margin-top:8px">🔗 リンクをコピー</button>
+    <div class="qr" id="qr"></div>
+    <div class="meta" style="text-align:center">QRコードを読み取るとこのページが開きます。<br>スクショしてお店の人や友だちに見せてね。</div>
+    <button class="btn ghost wide" id="closeSheet" style="margin-top:12px">とじる</button>
+  </div></div>`;
+  const close=()=>root.innerHTML="";
+  $("#bg").onclick=e=>{ if(e.target.id==="bg") close(); };
+  $("#closeSheet").onclick=close;
+  $("#copyBtn").onclick=async()=>{ try{ await navigator.clipboard.writeText(s.url); toast("リンクをコピーしました🔗"); }catch{ toast("コピーできませんでした。長押しでコピーしてね"); } };
+  if($("#natShare")) $("#natShare").onclick=async()=>{ try{ await navigator.share({title:s.title,text:s.text,url:s.url}); }catch{} };
+  try{ new QRCode($("#qr"),{text:s.url,width:180,height:180,colorDark:"#173b3a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M}); }catch{ $("#qr").remove(); }
+}
+$("#hdrShare").onclick=()=>openShare(null);
+$("#footShare").onclick=e=>{ e.preventDefault(); openShare(null); };
+
+/* =========================================================
+   はじめての人向け案内・ホーム画面に追加
+========================================================= */
+if(!ls.get("kiretoko_welcomed")){ $("#welcome").hidden=false; }
+$("#welX").onclick=()=>{ $("#welcome").hidden=true; ls.set("kiretoko_welcomed","1"); };
+
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const isMobile=/iphone|ipad|ipod|android/i.test(navigator.userAgent);
+let deferred=null;
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferred=e; $("#insBtn").hidden=false; });
+if(!standalone && isMobile && !ls.get("kiretoko_install_x")){
+  $("#install").hidden=false;
+  $("#insHow").textContent=isIOS?"Safariの共有ボタン（□に↑）→「ホーム画面に追加」":"ブラウザのメニュー（︙）→「ホーム画面に追加」";
+}
+$("#insBtn").onclick=async()=>{ if(!deferred) return; deferred.prompt(); await deferred.userChoice.catch(()=>{}); deferred=null; $("#install").hidden=true; };
+$("#insX").onclick=()=>{ $("#install").hidden=true; ls.set("kiretoko_install_x","1"); };
+
+/* =========================================================
+   起動
+========================================================= */
+if(!live){ $("#modeNote").hidden=false; $("#modeNote").innerHTML="🧪 いまは<b>お試しモード</b>です（データベース未設定）。報告はこの画面の中だけで、閉じると消えます。"; }
+renderKinds(); renderFeats(); renderFilters(); route(); refresh();
+})();
+</script>
+</body>
+</html>
