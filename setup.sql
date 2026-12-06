@@ -47,6 +47,12 @@ drop policy if exists "add toilets"  on toilets;  create policy "add toilets"  o
 drop policy if exists "read visits"  on visits;   create policy "read visits"  on visits  for select using (true);
 drop policy if exists "add visits"   on visits;   create policy "add visits"   on visits  for insert with check (comment is null);
 
+-- サイトからデータを読み書きできるようにする（「新しいテーブルへのAPIアクセス」がオフでも動くように）
+grant usage on schema public to anon, authenticated;
+grant select, insert on places, toilets to anon, authenticated;
+grant insert on visits to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+
 -- 報告者の端末IDは外から読めないようにする
 revoke select on visits from anon, authenticated;
 grant select (id, toilet_id, place_id, v, feats, slot, weekend, day, comment, created_at) on visits to anon, authenticated;
