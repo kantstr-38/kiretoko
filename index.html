@@ -371,8 +371,9 @@ async function submit(v){
   if(!toilet && !sel.kind){ toast("② のトイレの種類をえらんでね"); return; }
   document.querySelectorAll(".v").forEach(b=>b.disabled=true);
   try{
-    const placeId="p"+hash(norm(name)+"|"+norm(area));
-    const exist=places.find(p=>p.id===placeId);
+    const byName=places.find(p=>norm(p.name)===norm(name)&&norm(p.area)===norm(area));
+    const placeId=byName?byName.id:"p"+hash(norm(name)+"|"+norm(area));
+    const exist=byName||places.find(p=>p.id===placeId);
     await api.addPlace({id:placeId,name:exist?.name||name,area:exist?.area||area});
     if(here && !(exist&&exist.lat!=null)) await api.setLoc(placeId,here.lat,here.lng).catch(()=>{});
     if(!toilet){
